@@ -1,60 +1,97 @@
-\# Friday Night Funkin' 0.8.6 – DualSense L2/R2 Support
+# Friday Night Funkin' 0.8.6 – DualSense L2/R2 Trigger Support
 
+An unofficial patch that adds analog PlayStation DualSense L2 and R2 trigger support to Friday Night Funkin' 0.8.6.
 
+## Features
 
-An unofficial modification for Friday Night Funkin' 0.8.6 that adds support for the PlayStation DualSense controller's analog L2 and R2 triggers.
+- Analog L2 trigger support.
+- Analog R2 trigger support.
+- L2 mapped to `LEFT_TRIGGER`.
+- R2 mapped to `RIGHT_TRIGGER`.
+- Trigger press and release event handling.
 
+## Requirements
 
+Before starting, make sure you have:
 
-\## Features
+- Friday Night Funkin' 0.8.6 source code.
+- Git installed.
+- Haxe and the required build dependencies.
+- A PlayStation DualSense controller.
 
-\- Analog L2 trigger support.
+## Installation Tutorial
 
-\- Analog R2 trigger support.
+### Step 1 – Get the source code
 
-\- Maps L2 to `LEFT\_TRIGGER`.
+Download or clone the official Friday Night Funkin' source code.
 
-\- Maps R2 to `RIGHT\_TRIGGER`.
+Repository: https://github.com/FunkinCrew/Funkin
 
-\- Handles trigger press and release events.
+Make sure you are using version **0.8.6**.
 
-
-
-\## Installation
-
-
-
-1\. Download the original Friday Night Funkin' 0.8.6 source code.
-
-2\. Place `DualSense-L2-R2.patch` in the project's root directory.
-
-3\. Open a terminal in that directory.
-
-4\. Run:
-
-
+Alternatively, use Git:
 
 ```bash
-
-git apply DualSense-L2-R2.patch
-
+git clone --branch v0.8.6 --depth 1 https://github.com/FunkinCrew/Funkin.git
 ```
 
+### Step 2 – Download the patch
 
+1. Open this repository.
+2. Find `DualSense-L2-R2.patch`.
+3. Click the file.
+4. Download it using the download button.
 
-\## Compatibility
+### Step 3 – Apply the patch
 
-\- Friday Night Funkin' 0.8.6
+1. Move `DualSense-L2-R2.patch` into the root folder of your Funkin source code.
+2. Open a terminal in that folder.
+3. Run the following command to check whether the patch can be applied:
 
-\- PlayStation DualSense controller
+```bash
+git apply --check DualSense-L2-R2.patch
+```
 
+4. If the check succeeds, apply the patch:
 
+```bash
+git apply DualSense-L2-R2.patch
+```
 
-\## Disclaimer
+If no error appears, the patch has been successfully applied.
 
-This is an unofficial community modification and is not affiliated with or endorsed by The Funkin' Crew Inc.
+### Step 4 – Build the game
 
+After applying the patch, install the dependencies required by the official project and follow its Windows build instructions.
 
+For Windows, the build command is:
+
+```bash
+haxelib run lime build windows
+```
+
+Once the build finishes, launch the newly compiled game.
+
+## Compatibility
+
+- Friday Night Funkin' 0.8.6
+- PlayStation DualSense controller
+- Windows build
+
+## Troubleshooting
+
+**Patch failed to apply?**
+
+- Make sure you are using the correct source version (0.8.6).
+- Make sure the patch file is in the source code's root folder.
+- Make sure the source files have not already been modified.
+
+**Build errors?**
+
+Check the official project's setup and build instructions.
+
+## Disclaimer
+
+This is an unofficial community modification. It is not affiliated with, endorsed by, or supported by The Funkin' Crew Inc.
 
 Original project: https://github.com/FunkinCrew/Funkin
-
