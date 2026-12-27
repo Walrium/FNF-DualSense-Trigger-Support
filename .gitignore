@@ -1,0 +1,7 @@
+# Local source checkout and build output created by Install-DualSense.bat
+/Funkin-0.8.6-DualSense/
+
+# Common local/editor files
+Thumbs.db
+.DS_Store
+.vscode/
