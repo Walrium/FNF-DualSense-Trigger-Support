@@ -1,7 +1,6 @@
-﻿diff --git "a/source/funkin/input/PreciseInputManager.hx" "b/source/funkin/input/PreciseInputManager.hx"
-index a8aabad6..fdbb4937 100644
---- "a/source/funkin/input/PreciseInputManager.hx"
-+++ "b/source/funkin/input/PreciseInputManager.hx"
+diff --git a/source/funkin/input/PreciseInputManager.hx b/source/funkin/input/PreciseInputManager.hx
+--- a/source/funkin/input/PreciseInputManager.hx
++++ b/source/funkin/input/PreciseInputManager.hx
 @@ -13,6 +13,7 @@ import flixel.util.FlxSignal.FlxTypedSignal;
  import funkin.play.notes.NoteDirection;
  import funkin.util.FlxGamepadUtil;
@@ -10,129 +9,78 @@ index a8aabad6..fdbb4937 100644
  import lime.ui.GamepadButton as LimeGamepadButton;
  import lime.ui.KeyCode;
  import lime.ui.KeyModifier;
-@@ -72,10 +73,11 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
-   var _dirReleaseTimestamps:Map<NoteDirection, Int64>;
- 
+@@ -72,5 +73,6 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
    var _deviceBinds:Map<FlxGamepad,
--    {
--      onButtonDown:LimeGamepadButton->Int64->Void,
+     {
+       onButtonDown:LimeGamepadButton->Int64->Void,
 -      onButtonUp:LimeGamepadButton->Int64->Void
--    }>;
-+  {
-+    onButtonDown:LimeGamepadButton->Int64->Void,
-+    onButtonUp:LimeGamepadButton->Int64->Void,
-+    onAxisMove:LimeGamepadAxis->Float->Int64->Void
-+  }>;
- 
-   public function new()
-   {
-@@ -189,15 +191,21 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
- 
++      onButtonUp:LimeGamepadButton->Int64->Void,
++      onAxisMove:LimeGamepadAxis->Float->Int64->Void
+     }>;
+@@ -189,14 +190,18 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
    public function initializeButtons(controls:Controls, gamepad:FlxGamepad):Void
    {
--    clearButtons();
-+clearButtons();
+     clearButtons();
  
--    var limeGamepad = FlxGamepadUtil.getLimeGamepad(gamepad);
--    var callbacks = {
--      onButtonDown: handleButtonDown.bind(gamepad),
+     var limeGamepad = FlxGamepadUtil.getLimeGamepad(gamepad);
+     var callbacks = {
+       onButtonDown: handleButtonDown.bind(gamepad),
 -      onButtonUp: handleButtonUp.bind(gamepad)
--    };
--    limeGamepad.onButtonDownPrecise.add(callbacks.onButtonDown);
--    limeGamepad.onButtonUpPrecise.add(callbacks.onButtonUp);
-+var limeGamepad = FlxGamepadUtil.getLimeGamepad(gamepad);
++      onButtonUp: handleButtonUp.bind(gamepad),
++      onAxisMove: handleAxisMove.bind(gamepad)
+     };
+     limeGamepad.onButtonDownPrecise.add(callbacks.onButtonDown);
+     limeGamepad.onButtonUpPrecise.add(callbacks.onButtonUp);
++    limeGamepad.onAxisMovePrecise.add(callbacks.onAxisMove);
 +
-+var callbacks = {
-+  onButtonDown: handleButtonDown.bind(gamepad),
-+  onButtonUp: handleButtonUp.bind(gamepad),
-+  onAxisMove: handleAxisMove.bind(gamepad)
-+};
-+
-+limeGamepad.onButtonDownPrecise.add(callbacks.onButtonDown);
-+limeGamepad.onButtonUpPrecise.add(callbacks.onButtonUp);
-+limeGamepad.onAxisMovePrecise.add(callbacks.onAxisMove);
-+
-+_deviceBinds.set(gamepad, callbacks);
++    _deviceBinds.set(gamepad, callbacks);
  
      for (noteDirection in DIRECTIONS)
      {
-@@ -342,26 +350,61 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
+@@ -342,6 +348,42 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
      }
    }
  
--  function handleButtonUp(gamepad:FlxGamepad, button:LimeGamepadButton, timestamp:Int64):Void
-+function handleAxisMove(gamepad:FlxGamepad, axis:LimeGamepadAxis, value:Float, timestamp:Int64):Void
-+{
-+  var buttonId:FlxGamepadInputID = switch (axis)
++  function handleAxisMove(gamepad:FlxGamepad, axis:LimeGamepadAxis, value:Float, timestamp:Int64):Void
++  {
++    var buttonId:FlxGamepadInputID = switch (axis)
++    {
++      case TRIGGER_LEFT: LEFT_TRIGGER;
++      case TRIGGER_RIGHT: RIGHT_TRIGGER;
++      default: return;
++    }
++
++    var buttonListEntry = _buttonList.get(gamepad.id);
++    if (buttonListEntry == null || buttonListEntry.indexOf(buttonId) == -1) return;
++
++    var keyCode:Int = -1 - axis;
++
++    updateButtonStates(gamepad, buttonId, value > gamepad.deadZone);
++
++    if (getInputByButton(gamepad, buttonId)?.justPressed ?? false)
++    {
++      onInputPressed.dispatch({
++        noteDirection: getDirectionForButton(gamepad, buttonId),
++        timestamp: timestamp,
++        keyCode: keyCode
++      });
++      _dirPressTimestamps.set(getDirectionForButton(gamepad, buttonId), timestamp);
++    }
++    else if (getInputByButton(gamepad, buttonId)?.justReleased ?? false)
++    {
++      onInputReleased.dispatch({
++        noteDirection: getDirectionForButton(gamepad, buttonId),
++        timestamp: timestamp,
++        keyCode: keyCode
++      });
++      _dirReleaseTimestamps.set(getDirectionForButton(gamepad, buttonId), timestamp);
++    }
++  }
++
+   function handleButtonUp(gamepad:FlxGamepad, button:LimeGamepadButton, timestamp:Int64):Void
    {
--    var buttonId:FlxGamepadInputID = FlxGamepadUtil.getInputID(gamepad, button);
-+    case TRIGGER_LEFT: LEFT_TRIGGER;
-+    case TRIGGER_RIGHT: RIGHT_TRIGGER;
-+    default: return;
-+  }
- 
--    var buttonListEntry = _buttonList.get(gamepad.id);
--    if (buttonListEntry == null || buttonListEntry.indexOf(buttonId) == -1) return;
-+  var buttonListEntry = _buttonList.get(gamepad.id);
-+  if (buttonListEntry == null || buttonListEntry.indexOf(buttonId) == -1) return;
- 
--    updateButtonStates(gamepad, buttonId, false);
-+  var keyCode:Int = -1 - axis;
- 
--    if (getInputByButton(gamepad, buttonId)?.justReleased ?? false)
--    {
--      onInputReleased.dispatch({
--        noteDirection: getDirectionForButton(gamepad, buttonId),
--        timestamp: timestamp,
--        keyCode: button // implicit cast to int
--      });
--      _dirReleaseTimestamps.set(getDirectionForButton(gamepad, buttonId), timestamp);
--    }
-+  updateButtonStates(gamepad, buttonId, value > gamepad.deadZone);
-+
-+  if (getInputByButton(gamepad, buttonId)?.justPressed ?? false)
-+  {
-+    onInputPressed.dispatch({
-+      noteDirection: getDirectionForButton(gamepad, buttonId),
-+      timestamp: timestamp,
-+      keyCode: keyCode
-+    });
-+    _dirPressTimestamps.set(getDirectionForButton(gamepad, buttonId), timestamp);
-+  }
-+  else if (getInputByButton(gamepad, buttonId)?.justReleased ?? false)
-+  {
-+    onInputReleased.dispatch({
-+      noteDirection: getDirectionForButton(gamepad, buttonId),
-+      timestamp: timestamp,
-+      keyCode: keyCode
-+    });
-+    _dirReleaseTimestamps.set(getDirectionForButton(gamepad, buttonId), timestamp);
-   }
-+}
-+
-+function handleButtonUp(gamepad:FlxGamepad, button:LimeGamepadButton, timestamp:Int64):Void
-+{
-+  var buttonId:FlxGamepadInputID = FlxGamepadUtil.getInputID(gamepad, button);
-+
-+  var buttonListEntry = _buttonList.get(gamepad.id);
-+  if (buttonListEntry == null || buttonListEntry.indexOf(buttonId) == -1) return;
- 
-+  updateButtonStates(gamepad, buttonId, false);
-+
-+  if (getInputByButton(gamepad, buttonId)?.justReleased ?? false)
-+  {
-+    onInputReleased.dispatch({
-+      noteDirection: getDirectionForButton(gamepad, buttonId),
-+      timestamp: timestamp,
-+      keyCode: button
-+    });
-+    _dirReleaseTimestamps.set(getDirectionForButton(gamepad, buttonId), timestamp);
-+  }
-+}
-   static function convertKeyCode(input:KeyCode):FlxKey
-   {
-     @:privateAccess
-@@ -388,6 +431,7 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
+     var buttonId:FlxGamepadInputID = FlxGamepadUtil.getInputID(gamepad, button);
+@@ -388,6 +429,7 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
        var limeGamepad = FlxGamepadUtil.getLimeGamepad(gamepad);
        limeGamepad.onButtonDownPrecise.remove(callbacks.onButtonDown);
        limeGamepad.onButtonUpPrecise.remove(callbacks.onButtonUp);
@@ -140,6 +88,78 @@ index a8aabad6..fdbb4937 100644
      }
      _deviceBinds.clear();
    }
-
-
-
+diff --git a/source/funkin/ui/options/ControlsMenu.hx b/source/funkin/ui/options/ControlsMenu.hx
+--- a/source/funkin/ui/options/ControlsMenu.hx
++++ b/source/funkin/ui/options/ControlsMenu.hx
+@@ -21,4 +21,7 @@ import funkin.ui.Page;
+ class ControlsMenu extends Page<OptionsState.OptionsMenuPageName>
+ {
++  var leftTriggerWasPressed:Bool = false;
++  var rightTriggerWasPressed:Bool = false;
++
+   public static inline final COLUMNS = 2;
+   static var controlList = Control.createAll();
+@@ -248,8 +252,12 @@ class ControlsMenu extends Page<OptionsState.OptionsMenuPageName>
+           keyUsedToEnterPrompt = FlxG.keys.firstJustPressed();
+         }
+       case Gamepad(id):
+         {
+-          if (FlxG.gamepads.getByID(id) == null) return;
+-          buttonUsedToEnterPrompt = FlxG.gamepads.getByID(id).firstJustPressedID();
++          var gamepad = FlxG.gamepads.getByID(id);
++          if (gamepad == null) return;
++
++          buttonUsedToEnterPrompt = gamepad.firstJustPressedID();
++          leftTriggerWasPressed = gamepad.analog.value.LEFT_TRIGGER > gamepad.deadZone;
++          rightTriggerWasPressed = gamepad.analog.value.RIGHT_TRIGGER > gamepad.deadZone;
+         }
+     }
+@@ -363,16 +372,35 @@ class ControlsMenu extends Page<OptionsState.OptionsMenuPageName>
+           }
+         case Gamepad(id):
+           {
+-            var button = FlxG.gamepads?.getByID(id)?.firstJustReleasedID();
+-            if (button == null) return;
+-            if (button != NONE && button != buttonUsedToEnterPrompt)
++            var gamepad = FlxG.gamepads?.getByID(id);
++            if (gamepad == null) return;
++
++            var button = gamepad.firstJustReleasedID();
++            if (button != NONE && button != buttonUsedToEnterPrompt)
+             {
+               if (button != BACK) onInputSelect(button);
+               closePrompt();
+             }
+ 
++            var leftTriggerDown = gamepad.analog.value.LEFT_TRIGGER > gamepad.deadZone;
++            var rightTriggerDown = gamepad.analog.value.RIGHT_TRIGGER > gamepad.deadZone;
++
++            if (leftTriggerWasPressed && !leftTriggerDown)
++            {
++              onInputSelect(FlxGamepadInputID.LEFT_TRIGGER);
++              closePrompt();
++            }
++            else if (rightTriggerWasPressed && !rightTriggerDown)
++            {
++              onInputSelect(FlxGamepadInputID.RIGHT_TRIGGER);
++              closePrompt();
++            }
++
++            leftTriggerWasPressed = leftTriggerDown;
++            rightTriggerWasPressed = rightTriggerDown;
++
+             var key = FlxG.keys.firstJustReleased();
+             if (key != NONE && key != keyUsedToEnterPrompt)
+             {
+               if (key == ESCAPE)
+               {
+diff --git a/source/funkin/save/Save.hx b/source/funkin/save/Save.hx
+--- a/source/funkin/save/Save.hx
++++ b/source/funkin/save/Save.hx
+@@ -714,4 +714,6 @@ class Save
+       case Gamepad(_):
+         getPlayer(playerId).gamepad = controls;
+     }
++
++    Save.system.flush();
+   }
